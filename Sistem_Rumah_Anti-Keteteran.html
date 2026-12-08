@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Rumah Anti-Keteteran</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tone.js untuk notifikasi audio halus saat timer selesai -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            beige: '#F5EFE6',
+            sage: {
+              DEFAULT: '#4F6D5B',
+              light: '#E6EDE9',
+              dark: '#3B5345'
+            },
+            terracotta: {
+              DEFAULT: '#C97A5B',
+              light: '#F7EAE4',
+              dark: '#B06547'
+            },
+            charcoal: {
+              DEFAULT: '#2D312E',
+              muted: '#646B66'
+            }
+          },
+          fontFamily: {
+            serif: ['Lora', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #2D312E;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Scrollbar halus untuk tab navigasi di layar kecil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animasi centang custom */
+    .check-box-transition {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Transisi fade antar tab */
+    .tab-pane {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sage-light selection:text-sage-dark">
+
+  <!-- Toast / Pesan Notifikasi Non-Blocking (Pengganti alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Modal Konfirmasi Custom (Pengganti confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/40 backdrop-blur-xs p-4">
+    <div class="bg-cream border border-beige rounded-2xl max-w-sm w-full p-6 shadow-xl transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-terracotta-light text-terracotta flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <h3 id="confirm-title" class="font-serif font-semibold text-lg text-charcoal">Konfirmasi</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-charcoal-muted leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-charcoal-muted hover:bg-beige transition">
+          Batal
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-terracotta text-white hover:bg-terracotta-dark transition shadow-xs">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Editorial Hangat -->
+  <header class="bg-beige/85 backdrop-blur-md border-b border-[#E8DFD1] sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 pt-4 pb-3 sm:px-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sage-light text-sage text-xs font-semibold tracking-wide">
+              <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+              HOME OPERATING SYSTEM
+            </div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-terracotta-light text-terracotta text-xs font-serif italic font-medium">
+              By Hanadalynkid
+            </span>
+          </div>
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-charcoal tracking-tight leading-snug">
+            Sistem Rumah Anti-Keteteran
+          </h1>
+          <p class="text-xs sm:text-sm text-charcoal-muted mt-0.5">
+            Rumah Rapi, Pikiran Tenang, Masak Terencana Tanpa Drama
+          </p>
+        </div>
+        <div class="text-right shrink-0 hidden sm:block">
+          <p id="current-date-display" class="text-xs font-medium text-sage bg-white/80 px-3 py-1.5 rounded-xl border border-[#E8DFD1]"></p>
+          <p class="text-[11px] text-charcoal-muted mt-1 flex items-center justify-end gap-1">
+            <svg class="w-3.5 h-3.5 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            Tersimpan otomatis
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigasi 4 Tab Utama (Mobile-First Touch Friendly) -->
+      <nav aria-label="Menu Utama" class="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar">
+        <div class="flex gap-2 min-w-max sm:grid sm:grid-cols-4">
+          <button type="button" data-tab="harian" class="tab-btn active-tab flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>Harian & Reset</span>
+          </button>
+          <button type="button" data-tab="mingguan" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span>Mingguan & Bulanan</span>
+          </button>
+          <button type="button" data-tab="menu" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            <span>Menu 2 Minggu</span>
+          </button>
+          <button type="button" data-tab="belanja" class="tab-btn flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span>Daftar Belanja</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: HARIAN & RESET 15 MENIT                            -->
+    <!-- ========================================================= -->
+    <section id="tab-harian" class="tab-pane space-y-6">
+      
+      <!-- Card Progress Harian Otomatis -->
+      <div class="bg-white rounded-2xl p-5 border border-[#E8DFD1] shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-charcoal">Progres Rutinitas Hari Ini</h2>
+            <p class="text-xs text-charcoal-muted">Gabungan rutinitas harian & checklist reset malam</p>
+          </div>
+          <div class="text-right">
+            <span id="daily-progress-percent" class="text-2xl font-serif font-bold text-sage">0%</span>
+            <p id="daily-progress-count" class="text-xs text-charcoal-muted">0 dari 0 selesai</p>
+          </div>
+        </div>
+        <div class="w-full h-3 bg-beige rounded-full overflow-hidden">
+          <div id="daily-progress-bar" class="h-full bg-sage rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+        </div>
+        <p id="daily-motivation-text" class="text-xs text-sage font-medium mt-2.5">
+          Mulai dari langkah kecil—rumah rapi tidak harus selesai sekaligus.
+        </p>
+      </div>
+
+      <!-- Card Timer Interaktif: 15 Menit Reset Malam (Closing Shift) -->
+      <div id="reset-timer-card" class="bg-beige rounded-2xl p-5 sm:p-6 border border-[#E3D7C5] shadow-2xs transition-colors">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-5 border-b border-[#E3D7C5]">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-terracotta-light text-terracotta text-xs font-semibold">
+              CLOSING SHIFT
+            </div>
+            <h2 class="font-serif text-xl font-bold text-charcoal">15 Menit Reset Malam</h2>
+            <p class="text-xs sm:text-sm text-charcoal-muted max-w-md">
+              Nyalakan timer sebelum tidur agar besok pagi bangun dengan dapur bersih dan pikiran tenang.
+            </p>
+          </div>
+
+          <!-- Display Timer & Kontrol -->
+          <div class="flex flex-col items-center sm:items-end bg-cream px-5 py-4 rounded-2xl border border-[#E8DFD1] shrink-0">
+            <div id="timer-display" class="font-serif text-4xl sm:text-5xl font-bold tracking-wider text-charcoal tabular-nums">
+              15:00
+            </div>
+            <div class="flex items-center gap-2 mt-3">
+              <button id="timer-start-btn" type="button" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-dark active:scale-95 transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                <span>Mulai</span>
+              </button>
+              <button id="timer-pause-btn" type="button" class="hidden px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-semibold hover:bg-terracotta-dark active:scale-95 transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+                <span>Jeda</span>
+              </button>
+              <button id="timer-reset-btn" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-[#DED4C4] text-charcoal-muted text-sm font-medium hover:bg-beige active:scale-95 transition cursor-pointer">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Checklist Ringkas Reset Malam -->
+        <div class="mt-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-charcoal-muted mb-2.5">Checklist Cepat Closing Shift:</p>
+          <div id="night-reset-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Dirender via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist Rutinitas Harian (Pagi, Siang, Sore/Malam) -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif text-lg sm:text-xl font-bold text-charcoal">Checklist Rutinitas Harian</h2>
+            <p class="text-xs text-charcoal-muted">Centang tugas harian atau tambahkan rutinitas khusus keluargamu</p>
+          </div>
+          <button id="reset-daily-btn" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-[#E3D7C5] text-xs font-semibold text-terracotta hover:bg-terracotta-light transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Reset Centang Harian</span>
+          </button>
+        </div>
+
+        <!-- Form Tambah Tugas Harian Kustom -->
+        <form id="add-daily-form" class="bg-white p-3 rounded-2xl border border-[#E8DFD1] flex flex-col sm:flex-row gap-2">
+          <select id="daily-period-select" aria-label="Waktu Rutinitas" class="px-3 py-2.5 rounded-xl bg-cream border border-[#E8DFD1] text-sm font-medium text-charcoal focus:outline-none focus:border-sage">
+            <option value="Pagi">Pagi</option>
+            <option value="Siang">Siang</option>
+            <option value="Sore/Malam">Sore / Malam</option>
+          </select>
+          <input id="daily-task-input" type="text" placeholder="Tambah rutinitas baru (misal: Siram tanaman teras)..." required class="flex-1 px-3.5 py-2.5 rounded-xl bg-cream border border-[#E8DFD1] text-sm text-charcoal placeholder:text-charcoal-muted/60 focus:outline-none focus:border-sage" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-dark transition shrink-0 cursor-pointer">
+            + Tambah
+          </button>
+        </form>
+
+        <!-- 3 Kelompok Waktu -->
+        <div id="daily-routines-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Dirender via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: MINGGUAN & BULANAN                                 -->
+    <!-- ========================================================= -->
+    <section id="tab-mingguan" class="tab-pane hidden space-y-6">
+      
+      <!-- Bagian A: Zona Mingguan -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-sage">Fokus Satu Zona Per Hari</span>
+            <h2 class="font-serif text-xl font-bold text-charcoal">Pembagian Zona Mingguan</h2>
+            <p class="text-xs sm:text-sm text-charcoal-muted">Biar akhir pekan tidak habis cuma buat beberes rumah.</p>
+          </div>
+          <button id="reset-weekly-btn" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-[#E3D7C5] text-xs font-semibold text-terracotta hover:bg-terracotta-light transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Reset Mingguan</span>
+          </button>
+        </div>
+
+        <div id="weekly-zones-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Dirender via JS -->
+        </div>
+      </div>
+
+      <!-- Bagian B: Perawatan Bulanan -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-[#E8DFD1] space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-beige pb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-terracotta">Deep Maintenance</span>
+            <h2 class="font-serif text-lg sm:text-xl font-bold text-charcoal">Checklist Perawatan Bulanan</h2>
+            <p class="text-xs text-charcoal-muted">Cek berkala sebulan sekali agar peralatan rumah awet dan higienis.</p>
+          </div>
+          <button id="reset-monthly-btn" type="button" class="px-3.5 py-2 rounded-xl bg-cream border border-[#E3D7C5] text-xs font-semibold text-charcoal-muted hover:bg-beige transition cursor-pointer">
+            Reset Bulanan
+          </button>
+        </div>
+
+        <div id="monthly-tasks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Dirender via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: ROTASI MENU 2 MINGGU                               -->
+    <!-- ========================================================= -->
+    <section id="tab-menu" class="tab-pane hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E8DFD1]">
+        <div>
+          <h2 class="font-serif text-xl font-bold text-charcoal">Rotasi Menu Masakan 2 Minggu</h2>
+          <p class="text-xs sm:text-sm text-charcoal-muted mt-0.5">
+            Klik kotak menu mana saja untuk langsung mengganti atau mengetik menu andalan keluarga.
+          </p>
+        </div>
+
+        <!-- Toggle Minggu 1 / Minggu 2 -->
+        <div class="inline-flex p-1 rounded-xl bg-beige border border-[#E3D7C5] self-start sm:self-center shrink-0">
+          <button type="button" data-week="week1" class="week-toggle-btn active-week px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Minggu 1
+          </button>
+          <button type="button" data-week="week2" class="week-toggle-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Minggu 2
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid Kartu Menu Senin - Minggu -->
+      <div id="meal-plan-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Dirender via JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: DAFTAR BELANJA                                     -->
+    <!-- ========================================================= -->
+    <section id="tab-belanja" class="tab-pane hidden space-y-5">
+      
+      <!-- Header & Ringkasan Belanja -->
+      <div class="bg-white rounded-2xl p-5 border border-[#E8DFD1] space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-charcoal">Daftar Belanja Terencana</h2>
+            <p class="text-xs sm:text-sm text-charcoal-muted">Ketuk item saat sudah masuk keranjang belanja.</p>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-sage-light text-sage text-xs sm:text-sm font-semibold">
+            Terbeli: <span id="shopping-checked-count">0</span> / <span id="shopping-total-count">0</span> item
+          </div>
+        </div>
+
+        <!-- Form Tambah Item Belanja -->
+        <form id="add-shopping-form" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-beige">
+          <select id="shopping-category-select" aria-label="Kategori Belanja" class="px-3.5 py-2.5 rounded-xl bg-cream border border-[#E8DFD1] text-sm font-medium text-charcoal focus:outline-none focus:border-sage">
+            <option value="Protein & Lauk">Protein & Lauk</option>
+            <option value="Sayur & Buah">Sayur & Buah</option>
+            <option value="Bumbu & Sembako">Bumbu & Sembako</option>
+            <option value="Kebutuhan Rumah">Kebutuhan Rumah</option>
+          </select>
+          <input id="shopping-item-input" type="text" placeholder="Tulis barang belanja (misal: Ayam fillet 1 kg)..." required class="flex-1 px-3.5 py-2.5 rounded-xl bg-cream border border-[#E8DFD1] text-sm text-charcoal placeholder:text-charcoal-muted/60 focus:outline-none focus:border-sage" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-dark transition shrink-0 cursor-pointer">
+            + Tambah Item
+          </button>
+        </form>
+
+        <!-- Tombol Aksi Cepat Belanja -->
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button id="clear-checked-shopping-btn" type="button" class="px-3.5 py-2 rounded-xl bg-beige text-charcoal text-xs font-semibold hover:bg-[#EAE0D1] transition cursor-pointer">
+            Hapus yang Sudah Dicentang
+          </button>
+          <button id="reset-all-shopping-btn" type="button" class="px-3.5 py-2 rounded-xl bg-terracotta-light text-terracotta text-xs font-semibold hover:bg-terracotta hover:text-white transition cursor-pointer">
+            Reset Semua
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Kategori Daftar Belanja -->
+      <div id="shopping-categories-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Dirender via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Minimalis -->
+  <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-xs text-charcoal-muted border-t border-beige/80 mt-8">
+    <p class="font-serif italic text-charcoal/80">"Rumah yang teratur bukan tentang kesempurnaan, melainkan sistem kecil yang dijalankan dengan konsisten."</p>
+    <p class="mt-1.5 font-medium text-charcoal">
+      Sistem Rumah Anti-Keteteran &bull; <span class="font-serif italic text-terracotta font-semibold">By Hanadalynkid</span>
+    </p>
+    <p class="mt-0.5 text-[11px] text-charcoal-muted/80">Penyimpanan Lokal Otomatis</p>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * DATA AWAL (DEFAULT STATE) & KONFIGURASI PENYIMPANAN
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'sistem_rumah_anti_keteteran_v1';
+
+    const DEFAULT_DATA = {
+      nightReset: [
+        { id: 'nr1', text: 'Bersihkan meja dapur & lap kompor', done: false },
+        { id: 'nr2', text: 'Cuci semua piring kotor (sink kosong)', done: false },
+        { id: 'nr3', text: 'Sapu cepat area ruang utama & dapur', done: false },
+        { id: 'nr4', text: 'Siapkan tas, kunci & bahan masak besok', done: false }
+      ],
+      dailyTasks: [
+        // Pagi
+        { id: 'd1', period: 'Pagi', text: 'Rapikan tempat tidur segera setelah bangun', done: false },
+        { id: 'd2', period: 'Pagi', text: 'Buka jendela & tirai untuk sirkulasi udara', done: false },
+        { id: 'd3', period: 'Pagi', text: 'Siapkan sarapan & bereskan alat makan pagi', done: false },
+        // Siang
+        { id: 'd4', period: 'Siang', text: 'Cuci piring setelah makan siang', done: false },
+        { id: 'd5', period: 'Siang', text: 'Kumpulkan pakaian kotor ke keranjang', done: false },
+        // Sore/Malam
+        { id: 'd6', period: 'Sore/Malam', text: 'Angkat & lipat jemuran kering', done: false },
+        { id: 'd7', period: 'Sore/Malam', text: 'Buang sampah dapur ke tempat sampah luar', done: false },
+        { id: 'd8', period: 'Sore/Malam', text: 'Kembalikan barang tercecer ke tempatnya', done: false }
+      ],
+      weeklyZones: [
+        {
+          day: 'Senin',
+          zone: 'Dapur & Kulkas',
+          accent: 'sage',
+          tasks: [
+            { id: 'w1_1', text: 'Lap bagian dalam kulkas & sortir bahan sisa', done: false },
+            { id: 'w1_2', text: 'Bersihkan kerak kompor & rak bumbu', done: false }
+          ]
+        },
+        {
+          day: 'Selasa',
+          zone: 'Kamar Tidur & Sprei',
+          accent: 'terracotta',
+          tasks: [
+            { id: 'w2_1', text: 'Ganti seprai & sarung bantal guling', done: false },
+            { id: 'w2_2', text: 'Lap meja nakas & rapikan isi lemari', done: false }
+          ]
+        },
+        {
+          day: 'Rabu',
+          zone: 'Kamar Mandi',
+          accent: 'sage',
+          tasks: [
+            { id: 'w3_1', text: 'Sikat lantai, dinding kamar mandi & kloset', done: false },
+            { id: 'w3_2', text: 'Bersihkan cermin, wastafel & ganti handuk', done: false }
+          ]
+        },
+        {
+          day: 'Kamis',
+          zone: 'Ruang Keluarga & Debu',
+          accent: 'terracotta',
+          tasks: [
+            { id: 'w4_1', text: 'Lap debu rak TV, meja tamu & kusen jendela', done: false },
+            { id: 'w4_2', text: 'Vacuum/tepuk bantal sofa & karpet', done: false }
+          ]
+        },
+        {
+          day: 'Jumat',
+          zone: 'Laundry & Setrika',
+          accent: 'sage',
+          tasks: [
+            { id: 'w5_1', text: 'Cuci tumpukan pakaian, handuk & keset', done: false },
+            { id: 'w5_2', text: 'Setrika pakaian kerja/sekolah untuk pekan depan', done: false }
+          ]
+        },
+        {
+          day: 'Sabtu',
+          zone: 'Decluttering Cepat',
+          accent: 'terracotta',
+          tasks: [
+            { id: 'w6_1', text: 'Sortir kertas, struk & paket bekas 15 menit', done: false },
+            { id: 'w6_2', text: 'Pel lantai seluruh ruangan utama rumah', done: false }
+          ]
+        },
+        {
+          day: 'Minggu',
+          zone: 'Meal Prep & Istirahat',
+          accent: 'sage',
+          tasks: [
+            { id: 'w7_1', text: 'Susun menu minggu depan & buat daftar belanja', done: false },
+            { id: 'w7_2', text: 'Potong sayuran & marinasi lauk dasar (food prep)', done: false }
+          ]
+        }
+      ],
+      monthlyTasks: [
+        { id: 'm1', text: 'Bersihkan filter AC & bilah kipas angin', done: false },
+        { id: 'm2', text: 'Cek stok kotak P3K & tanggal kedaluwarsa obat', done: false },
+        { id: 'm3', text: 'Bersihkan saringan saluran air kamar mandi & sink', done: false },
+        { id: 'm4', text: 'Deep clean kulkas, dispenser & area belakang kompor', done: false },
+        { id: 'm5', text: 'Sortir dokumen penting & barang tidak terpakai', done: false },
+        { id: 'm6', text: 'Jalankan pembersihan tabung mesin cuci (tub clean)', done: false }
+      ],
+      mealPlan: {
+        week1: [
+          { day: 'Senin', breakfast: 'Nasi Goreng Telur & Timun', lunch: 'Sayur Sop Ayam + Tempe Goreng', dinner: 'Ikan Kembung Bakar + Sambal Kecap' },
+          { day: 'Selasa', breakfast: 'Roti Bakar Selai & Susu/Kopi', lunch: 'Tumis Kangkung + Ayam Goreng Lengkuas', dinner: 'Tahu Telur Kecap + Kerupuk' },
+          { day: 'Rabu', breakfast: 'Bubur Ayam / Oatmeal Gurih', lunch: 'Sayur Asem + Ikan Asin + Tahu Bacem', dinner: 'Capcay Kuah Bakso & Sosis' },
+          { day: 'Kamis', breakfast: 'Telur Dadar Gulung + Nasi Hangat', lunch: 'Soto Ayam Bening + Perkedel Kentang', dinner: 'Tempe Orek Basah + Tumis Buncis' },
+          { day: 'Jumat', breakfast: 'Pisang Kukus / Rebus + Teh Hangat', lunch: 'Pecel Sayur + Telur Ceplok + Peyek', dinner: 'Ayam Kecap Mentega + Sup Jagung' },
+          { day: 'Sabtu', breakfast: 'Pancake / Martabak Telur Mini', lunch: 'Nasi Liwet Rice Cooker + Ayam Suwir', dinner: 'Mie Goreng Jawa Sayuran' },
+          { day: 'Minggu', breakfast: 'Lontong Sayur / Nasi Uduk Praktis', lunch: 'Rawon / Sup Daging Kacang Merah', dinner: 'Sisa Olahan Siang / Buah Potong' }
+        ],
+        week2: [
+          { day: 'Senin', breakfast: 'Orak-Arik Telur Sayur + Roti Tawar', lunch: 'Sayur Bening Bayam + Bakwan Jagung', dinner: 'Lele Goreng + Sambal Terasi & Lalapan' },
+          { day: 'Selasa', breakfast: 'Nasi Kuning Rice Cooker', lunch: 'Tumis Tauge Tahu + Ayam Teriyaki', dinner: 'Sup Kimlo / Sup Macaroni Ayam' },
+          { day: 'Rabu', breakfast: 'Singkong / Ubi Rebus + Kopi', lunch: 'Gado-Gado / Lotek + Telur Rebus', dinner: 'Tongkol Suwir Pedas + Tumis Labu Siam' },
+          { day: 'Kamis', breakfast: 'Sandwich Telur Keju Panggang', lunch: 'Sayur Lodeh + Ikan Goreng Tepung', dinner: 'Fuyunghai Telur + Saus Asam Manis' },
+          { day: 'Jumat', breakfast: 'Nasi Putih + Abon & Telur Rebus', lunch: 'Ayam Pop / Ungkep + Tumis Daun Pepaya', dinner: 'Bihun Goreng Kampung + Acar Timun' },
+          { day: 'Sabtu', breakfast: 'Bubur Kacang Hijau / Ketan Hitam', lunch: 'Ikan Gurame / Nila Asam Manis', dinner: 'Nasi Bakar Ayam Kemangi' },
+          { day: 'Minggu', breakfast: 'Waffle / Roti Kukus Srikaya', lunch: 'Semur Daging / Telur Kentang', dinner: 'Menu Bebas / Bereskan Stok Kulkas' }
+        ]
+      },
+      shoppingList: [
+        { id: 's1', category: 'Protein & Lauk', name: 'Telur ayam 1 kg', checked: false },
+        { id: 's2', category: 'Protein & Lauk', name: 'Dada / paha ayam potong 1 kg', checked: false },
+        { id: 's3', category: 'Protein & Lauk', name: 'Tempe 2 papan & Tahu putih 1 bungkus', checked: false },
+        { id: 's4', category: 'Sayur & Buah', name: 'Bayam, kangkung & wortel', checked: false },
+        { id: 's5', category: 'Sayur & Buah', name: 'Tomat, timun & daun bawang', checked: false },
+        { id: 's6', category: 'Sayur & Buah', name: 'Pisang / pepaya untuk buah harian', checked: false },
+        { id: 's7', category: 'Bumbu & Sembako', name: 'Bawang merah, bawang putih & cabai', checked: false },
+        { id: 's8', category: 'Bumbu & Sembako', name: 'Minyak goreng 2L & beras', checked: false },
+        { id: 's9', category: 'Kebutuhan Rumah', name: 'Sabun cuci piring & spons baru', checked: false },
+        { id: 's10', category: 'Kebutuhan Rumah', name: 'Tisu dapur & kantong sampah', checked: false }
+      ]
+    };
+
+    // State aplikasi
+    let appState = loadState();
+    let activeTab = 'harian';
+    let activeMealWeek = 'week1';
+
+    // State Timer 15 Menit
+    const INITIAL_TIMER_SECONDS = 15 * 60;
+    let timerSecondsLeft = INITIAL_TIMER_SECONDS;
+    let timerInterval = null;
+    let isTimerRunning = false;
+
+    /**
+     * ============================================================================
+     * FUNGSI PENYIMPANAN & UTILITAS UI
+     * ============================================================================
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        // Pastikan semua properti utama tersedia jika ada pembaruan struktur
+        return {
+          nightReset: parsed.nightReset || structuredClone(DEFAULT_DATA.nightReset),
+          dailyTasks: parsed.dailyTasks || structuredClone(DEFAULT_DATA.dailyTasks),
+          weeklyZones: parsed.weeklyZones || structuredClone(DEFAULT_DATA.weeklyZones),
+          monthlyTasks: parsed.monthlyTasks || structuredClone(DEFAULT_DATA.monthlyTasks),
+          mealPlan: parsed.mealPlan || structuredClone(DEFAULT_DATA.mealPlan),
+          shoppingList: parsed.shoppingList || structuredClone(DEFAULT_DATA.shoppingList)
+        };
+      } catch (e) {
+        console.error('Gagal memuat data dari localStorage:', e);
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Gagal menyimpan data ke localStorage:', e);
+      }
+    }
+
+    function showToast(message, type = 'sage') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'terracotta'
+        ? 'bg-terracotta text-white'
+        : 'bg-charcoal text-cream';
+
+      toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        <span class="text-[11px] opacity-75">OK</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      const titleEl = document.getElementById('confirm-title');
+      const msgEl = document.getElementById('confirm-message');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function playGentleChime() {
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.start();
+          const synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.05, decay: 0.4, sustain: 0.2, release: 1.5 }
+          }).toDestination();
+          synth.volume.value = -8;
+          const now = Tone.now();
+          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '4n', now);
+          synth.triggerAttackRelease(['B4', 'D5', 'G5', 'B5'], '2n', now + 0.35);
+        }
+      } catch (err) {
+        // Abaikan jika browser memblokir audio
+      }
+    }
+
+    /**
+     * ============================================================================
+     * NAVIGASI TAB & TANGGAL HEADER
+     * ============================================================================
+     */
+    function initHeaderDate() {
+      const dateEl = document.getElementById('current-date-display');
+      if (!dateEl) return;
+      const now = new Date();
+      const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      dateEl.textContent = now.toLocaleDateString('id-ID', options);
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+
+      // Update style tombol tab
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        if (isTarget) {
+          btn.classList.add('bg-sage', 'text-white', 'shadow-xs');
+          btn.classList.remove('bg-white/70', 'text-charcoal-muted', 'hover:bg-white');
+        } else {
+          btn.classList.remove('bg-sage', 'text-white', 'shadow-xs');
+          btn.classList.add('bg-white/70', 'text-charcoal-muted', 'hover:bg-white');
+        }
+      });
+
+      // Tampilkan section yang sesuai
+      document.querySelectorAll('.tab-pane').forEach(pane => {
+        if (pane.id === `tab-${tabName}`) {
+          pane.classList.remove('hidden');
+        } else {
+          pane.classList.add('hidden');
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * TAB 1: TIMER RESET MALAM & CHECKLIST HARIAN
+     * ============================================================================
+     */
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timer-display');
+      const startBtn = document.getElementById('timer-start-btn');
+      const pauseBtn = document.getElementById('timer-pause-btn');
+      const card = document.getElementById('reset-timer-card');
+
+      display.textContent = formatTime(timerSecondsLeft);
+
+      if (isTimerRunning) {
+        startBtn.classList.add('hidden');
+        pauseBtn.classList.remove('hidden');
+        display.classList.add('text-sage');
+        display.classList.remove('text-charcoal', 'text-terracotta');
+      } else {
+        startBtn.classList.remove('hidden');
+        pauseBtn.classList.add('hidden');
+        if (timerSecondsLeft === 0) {
+          display.classList.add('text-terracotta');
+          card.classList.add('ring-2', 'ring-sage');
+        } else {
+          display.classList.remove('text-sage', 'text-terracotta');
+          display.classList.add('text-charcoal');
+          card.classList.remove('ring-2', 'ring-sage');
+        }
+      }
+    }
+
+    function startTimer() {
+      if (isTimerRunning) return;
+      if (timerSecondsLeft <= 0) {
+        timerSecondsLeft = INITIAL_TIMER_SECONDS;
+      }
+      isTimerRunning = true;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (timerSecondsLeft > 0) {
+          timerSecondsLeft--;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          isTimerRunning = false;
+          updateTimerUI();
+          playGentleChime();
+          showToast('Waktu 15 menit selesai! Rumah siap untuk istirahat malam.', 'sage');
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      timerSecondsLeft = INITIAL_TIMER_SECONDS;
+      updateTimerUI();
+    }
+
+    function renderNightReset() {
+      const container = document.getElementById('night-reset-list');
+      container.innerHTML = appState.nightReset.map(item => `
+        <label class="flex items-center gap-3 p-3 rounded-xl bg-cream/90 border ${item.done ? 'border-sage/40 bg-sage-light/40' : 'border-[#E5DAC8]'} cursor-pointer hover:border-sage/60 transition select-none">
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleNightReset('${item.id}')" class="sr-only" />
+          <span class="w-5 h-5 rounded-md flex items-center justify-center border check-box-transition shrink-0 ${item.done ? 'bg-sage border-sage text-white' : 'bg-white border-[#C9BEA9]'}">
+            ${item.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+          </span>
+          <span class="text-xs sm:text-sm leading-snug ${item.done ? 'line-through text-charcoal-muted' : 'text-charcoal font-medium'}">
+            ${escapeHtml(item.text)}
+          </span>
+        </label>
+      `).join('');
+    }
+
+    window.toggleNightReset = function(id) {
+      const item = appState.nightReset.find(t => t.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveState();
+        renderNightReset();
+        updateDailyProgress();
+      }
+    };
+
+    function renderDailyRoutines() {
+      const container = document.getElementById('daily-routines-container');
+      const periods = [
+        { key: 'Pagi', subtitle: 'Mulai hari dengan energi segar', badgeClass: 'bg-sage-light text-sage' },
+        { key: 'Siang', subtitle: 'Jaga ritme tetap terkendali', badgeClass: 'bg-terracotta-light text-terracotta' },
+        { key: 'Sore/Malam', subtitle: 'Transisi nyaman menuju istirahat', badgeClass: 'bg-beige text-charcoal' }
+      ];
+
+      container.innerHTML = periods.map(p => {
+        const tasks = appState.dailyTasks.filter(t => t.period === p.key);
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-[#E8DFD1] flex flex-col">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-beige">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold ${p.badgeClass}">${p.key}</span>
+                <p class="text-[11px] text-charcoal-muted mt-1">${p.subtitle}</p>
+              </div>
+              <span class="text-xs font-semibold text-charcoal-muted">
+                ${tasks.filter(t => t.done).length}/${tasks.length}
+              </span>
+            </div>
+
+            <div class="space-y-2 flex-1">
+              ${tasks.length === 0 ? `<p class="text-xs text-charcoal-muted italic py-3 text-center">Belum ada tugas di waktu ini.</p>` : ''}
+              ${tasks.map(task => `
+                <div class="group flex items-start justify-between gap-2 p-2.5 rounded-xl hover:bg-cream transition ${task.done ? 'bg-cream/60' : ''}">
+                  <label class="flex items-start gap-2.5 cursor-pointer flex-1 select-none">
+                    <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleDailyTask('${task.id}')" class="sr-only" />
+                    <span class="w-5 h-5 mt-0.5 rounded-md flex items-center justify-center border check-box-transition shrink-0 ${task.done ? 'bg-sage border-sage text-white' : 'bg-white border-[#CFC5B4]'}">
+                      ${task.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </span>
+                    <span class="text-xs sm:text-sm leading-snug ${task.done ? 'line-through text-charcoal-muted' : 'text-charcoal'}">
+                      ${escapeHtml(task.text)}
+                    </span>
+                  </label>
+                  <button type="button" onclick="deleteDailyTask('${task.id}')" title="Hapus tugas" class="opacity-60 sm:opacity-0 group-hover:opacity-100 text-charcoal-muted hover:text-terracotta p-1 rounded-lg transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateDailyProgress();
+    }
+
+    window.toggleDailyTask = function(id) {
+      const task = appState.dailyTasks.find(t => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        saveState();
+        renderDailyRoutines();
+      }
+    };
+
+    window.deleteDailyTask = function(id) {
+      appState.dailyTasks = appState.dailyTasks.filter(t => t.id !== id);
+      saveState();
+      renderDailyRoutines();
+      showToast('Tugas harian dihapus');
+    };
+
+    function updateDailyProgress() {
+      const total = appState.dailyTasks.length + appState.nightReset.length;
+      const completed =
+        appState.dailyTasks.filter(t => t.done).length +
+        appState.nightReset.filter(t => t.done).length;
+
+      const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+      document.getElementById('daily-progress-percent').textContent = `${percent}%`;
+      document.getElementById('daily-progress-count').textContent = `${completed} dari ${total} selesai`;
+      document.getElementById('daily-progress-bar').style.width = `${percent}%`;
+
+      const msgEl = document.getElementById('daily-motivation-text');
+      if (percent === 0) {
+        msgEl.textContent = 'Mulai dari langkah kecil—rumah rapi tidak harus selesai sekaligus.';
+      } else if (percent < 50) {
+        msgEl.textContent = 'Awal yang bagus! Ritme rumah mulai terjaga.';
+      } else if (percent < 100) {
+        msgEl.textContent = 'Lebih dari separuh tercapai, tinggal selangkah menuju rumah tenang.';
+      } else {
+        msgEl.textContent = 'Luar biasa! Semua rutinitas harian & reset malam hari ini tuntas.';
+      }
+    }
+
+    /**
+     * ============================================================================
+     * TAB 2: ZONA MINGGUAN & PERAWATAN BULANAN
+     * ============================================================================
+     */
+    function renderWeeklyZones() {
+      const grid = document.getElementById('weekly-zones-grid');
+      const todayIndex = (new Date().getDay() + 6) % 7; // Senin = 0, Minggu = 6
+
+      grid.innerHTML = appState.weeklyZones.map((zoneObj, idx) => {
+        const isToday = idx === todayIndex;
+        const allDone = zoneObj.tasks.every(t => t.done);
+        const badgeColor = zoneObj.accent === 'terracotta'
+          ? 'bg-terracotta-light text-terracotta'
+          : 'bg-sage-light text-sage';
+
+        return `
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border ${isToday ? 'border-sage ring-1 ring-sage/30' : 'border-[#E8DFD1]'} transition">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${badgeColor}">${zoneObj.day}</span>
+                  ${isToday ? '<span class="px-2 py-0.5 rounded-full bg-sage text-white text-[10px] font-semibold">HARI INI</span>' : ''}
+                </div>
+                <h3 class="font-serif text-base sm:text-lg font-bold text-charcoal mt-1.5">${escapeHtml(zoneObj.zone)}</h3>
+              </div>
+              ${allDone ? '<span class="text-xs font-semibold text-sage bg-sage-light px-2.5 py-1 rounded-full">Tuntas</span>' : ''}
+            </div>
+
+            <div class="space-y-2">
+              ${zoneObj.tasks.map(task => `
+                <label class="flex items-start gap-3 p-2.5 rounded-xl bg-cream/70 hover:bg-cream cursor-pointer transition select-none">
+                  <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleWeeklyTask(${idx}, '${task.id}')" class="sr-only" />
+                  <span class="w-5 h-5 mt-0.5 rounded-md flex items-center justify-center border check-box-transition shrink-0 ${task.done ? 'bg-sage border-sage text-white' : 'bg-white border-[#CFC5B4]'}">
+                    ${task.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </span>
+                  <span class="text-xs sm:text-sm leading-snug ${task.done ? 'line-through text-charcoal-muted' : 'text-charcoal'}">
+                    ${escapeHtml(task.text)}
+                  </span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleWeeklyTask = function(zoneIdx, taskId) {
+      const task = appState.weeklyZones[zoneIdx].tasks.find(t => t.id === taskId);
+      if (task) {
+        task.done = !task.done;
+        saveState();
+        renderWeeklyZones();
+      }
+    };
+
+    function renderMonthlyTasks() {
+      const list = document.getElementById('monthly-tasks-list');
+      list.innerHTML = appState.monthlyTasks.map(task => `
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border ${task.done ? 'bg-sage-light/35 border-sage/30' : 'bg-cream border-[#E8DFD1]'} cursor-pointer hover:border-sage/50 transition select-none">
+          <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleMonthlyTask('${task.id}')" class="sr-only" />
+          <span class="w-5 h-5 mt-0.5 rounded-md flex items-center justify-center border check-box-transition shrink-0 ${task.done ? 'bg-sage border-sage text-white' : 'bg-white border-[#CFC5B4]'}">
+            ${task.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+          </span>
+          <span class="text-xs sm:text-sm leading-snug ${task.done ? 'line-through text-charcoal-muted' : 'text-charcoal font-medium'}">
+            ${escapeHtml(task.text)}
+          </span>
+        </label>
+      `).join('');
+    }
+
+    window.toggleMonthlyTask = function(id) {
+      const task = appState.monthlyTasks.find(t => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        saveState();
+        renderMonthlyTasks();
+      }
+    };
+
+    /**
+     * ============================================================================
+     * TAB 3: ROTASI MENU 2 MINGGU
+     * ============================================================================
+     */
+    function switchMealWeek(weekKey) {
+      activeMealWeek = weekKey;
+      document.querySelectorAll('.week-toggle-btn').forEach(btn => {
+        if (btn.dataset.week === weekKey) {
+          btn.classList.add('bg-sage', 'text-white', 'shadow-2xs');
+          btn.classList.remove('text-charcoal-muted', 'hover:text-charcoal');
+        } else {
+          btn.classList.remove('bg-sage', 'text-white', 'shadow-2xs');
+          btn.classList.add('text-charcoal-muted', 'hover:text-charcoal');
+        }
+      });
+      renderMealPlan();
+    }
+
+    function renderMealPlan() {
+      const container = document.getElementById('meal-plan-container');
+      const daysData = appState.mealPlan[activeMealWeek] || [];
+
+      container.innerHTML = daysData.map((row, idx) => `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E8DFD1] space-y-3">
+          <div class="flex items-center justify-between border-b border-beige pb-2.5">
+            <h3 class="font-serif text-base sm:text-lg font-bold text-charcoal">${escapeHtml(row.day)}</h3>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-beige text-charcoal-muted">
+              ${activeMealWeek === 'week1' ? 'Pekan 1' : 'Pekan 2'}
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-sage mb-1">Sarapan</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.breakfast)}"
+                onchange="updateMealItem('${activeMealWeek}', ${idx}, 'breakfast', this.value)"
+                placeholder="Isi menu sarapan..."
+                class="w-full px-3 py-2 rounded-xl bg-cream border border-[#E8DFD1] text-xs sm:text-sm text-charcoal focus:outline-none focus:border-sage focus:bg-white transition"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-terracotta mb-1">Makan Siang</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.lunch)}"
+                onchange="updateMealItem('${activeMealWeek}', ${idx}, 'lunch', this.value)"
+                placeholder="Isi menu makan siang..."
+                class="w-full px-3 py-2 rounded-xl bg-cream border border-[#E8DFD1] text-xs sm:text-sm text-charcoal focus:outline-none focus:border-terracotta focus:bg-white transition"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-charcoal-muted mb-1">Makan Malam</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.dinner)}"
+                onchange="updateMealItem('${activeMealWeek}', ${idx}, 'dinner', this.value)"
+                placeholder="Isi menu makan malam..."
+                class="w-full px-3 py-2 rounded-xl bg-cream border border-[#E8DFD1] text-xs sm:text-sm text-charcoal focus:outline-none focus:border-sage focus:bg-white transition"
+              />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.updateMealItem = function(weekKey, dayIndex, mealType, newValue) {
+      if (appState.mealPlan[weekKey] && appState.mealPlan[weekKey][dayIndex]) {
+        appState.mealPlan[weekKey][dayIndex][mealType] = newValue.trim();
+        saveState();
+        showToast('Perubahan menu tersimpan');
+      }
+    };
+
+    /**
+     * ============================================================================
+     * TAB 4: DAFTAR BELANJA
+     * ============================================================================
+     */
+    function renderShoppingList() {
+      const grid = document.getElementById('shopping-categories-grid');
+      const categories = [
+        { name: 'Protein & Lauk', badgeClass: 'bg-terracotta-light text-terracotta' },
+        { name: 'Sayur & Buah', badgeClass: 'bg-sage-light text-sage' },
+        { name: 'Bumbu & Sembako', badgeClass: 'bg-beige text-charcoal' },
+        { name: 'Kebutuhan Rumah', badgeClass: 'bg-sage-light text-sage-dark' }
+      ];
+
+      // Update indikator total
+      const totalItems = appState.shoppingList.length;
+      const checkedItems = appState.shoppingList.filter(i => i.checked).length;
+      document.getElementById('shopping-checked-count').textContent = checkedItems;
+      document.getElementById('shopping-total-count').textContent = totalItems;
+
+      grid.innerHTML = categories.map(cat => {
+        const items = appState.shoppingList.filter(i => i.category === cat.name);
+        return `
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E8DFD1] flex flex-col">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-beige">
+              <span class="px-3 py-1 rounded-xl text-xs font-bold ${cat.badgeClass}">${cat.name}</span>
+              <span class="text-xs text-charcoal-muted font-medium">${items.length} item</span>
+            </div>
+
+            <div class="space-y-2 flex-1">
+              ${items.length === 0 ? `<p class="text-xs text-charcoal-muted italic py-4 text-center">Belum ada daftar di kategori ini.</p>` : ''}
+              ${items.map(item => `
+                <div class="group flex items-center justify-between gap-2 p-2.5 rounded-xl hover:bg-cream transition ${item.checked ? 'bg-cream/60' : ''}">
+                  <label class="flex items-center gap-3 cursor-pointer flex-1 select-none">
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingItem('${item.id}')" class="sr-only" />
+                    <span class="w-5 h-5 rounded-md flex items-center justify-center border check-box-transition shrink-0 ${item.checked ? 'bg-sage border-sage text-white' : 'bg-white border-[#CFC5B4]'}">
+                      ${item.checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </span>
+                    <span class="text-xs sm:text-sm ${item.checked ? 'line-through text-charcoal-muted' : 'text-charcoal font-medium'}">
+                      ${escapeHtml(item.name)}
+                    </span>
+                  </label>
+                  <button type="button" onclick="deleteShoppingItem('${item.id}')" title="Hapus item" class="opacity-60 sm:opacity-0 group-hover:opacity-100 text-charcoal-muted hover:text-terracotta p-1 rounded-lg transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleShoppingItem = function(id) {
+      const item = appState.shoppingList.find(i => i.id === id);
+      if (item) {
+        item.checked = !item.checked;
+        saveState();
+        renderShoppingList();
+      }
+    };
+
+    window.deleteShoppingItem = function(id) {
+      appState.shoppingList = appState.shoppingList.filter(i => i.id !== id);
+      saveState();
+      renderShoppingList();
+    };
+
+    /**
+     * ============================================================================
+     * INISIALISASI EVENT LISTENER & RENDER AWAL
+     * ============================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      initHeaderDate();
+
+      // Event listener navigasi 4 tab
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Kontrol Timer 15 Menit
+      document.getElementById('timer-start-btn').addEventListener('click', startTimer);
+      document.getElementById('timer-pause-btn').addEventListener('click', pauseTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+
+      // Tambah tugas harian kustom
+      document.getElementById('add-daily-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const period = document.getElementById('daily-period-select').value;
+        const input = document.getElementById('daily-task-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        appState.dailyTasks.push({
+          id: 'd_' + Date.now(),
+          period,
+          text,
+          done: false
+        });
+        input.value = '';
+        saveState();
+        renderDailyRoutines();
+        showToast(`Ditambahkan ke rutinitas ${period}`);
+      });
+
+      // Reset centang harian
+      document.getElementById('reset-daily-btn').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset Centang Harian?',
+          'Semua tanda centang pada rutinitas harian dan reset malam akan dikosongkan untuk hari baru.',
+          () => {
+            appState.dailyTasks.forEach(t => t.done = false);
+            appState.nightReset.forEach(t => t.done = false);
+            saveState();
+            renderNightReset();
+            renderDailyRoutines();
+            showToast('Centang harian berhasil di-reset');
+          }
+        );
+      });
+
+      // Reset mingguan
+      document.getElementById('reset-weekly-btn').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset Tugas Mingguan?',
+          'Semua centang zona mingguan (Senin–Minggu) akan dikosongkan untuk pekan baru.',
+          () => {
+            appState.weeklyZones.forEach(z => z.tasks.forEach(t => t.done = false));
+            saveState();
+            renderWeeklyZones();
+            showToast('Checklist zona mingguan di-reset');
+          }
+        );
+      });
+
+      // Reset bulanan
+      document.getElementById('reset-monthly-btn').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset Perawatan Bulanan?',
+          'Semua tanda centang checklist perawatan bulanan akan dikosongkan.',
+          () => {
+            appState.monthlyTasks.forEach(t => t.done = false);
+            saveState();
+            renderMonthlyTasks();
+            showToast('Checklist bulanan di-reset');
+          }
+        );
+      });
+
+      // Toggle Minggu 1 / Minggu 2 pada Menu
+      document.querySelectorAll('.week-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMealWeek(btn.dataset.week));
+      });
+
+      // Tambah item belanja
+      document.getElementById('add-shopping-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const category = document.getElementById('shopping-category-select').value;
+        const input = document.getElementById('shopping-item-input');
+        const name = input.value.trim();
+        if (!name) return;
+
+        appState.shoppingList.push({
+          id: 's_' + Date.now(),
+          category,
+          name,
+          checked: false
+        });
+        input.value = '';
+        saveState();
+        renderShoppingList();
+        showToast(`"${name}" masuk daftar belanja`);
+      });
+
+      // Hapus item belanja yang sudah dicentang
+      document.getElementById('clear-checked-shopping-btn').addEventListener('click', () => {
+        const checkedCount = appState.shoppingList.filter(i => i.checked).length;
+        if (checkedCount === 0) {
+          showToast('Belum ada item yang dicentang', 'terracotta');
+          return;
+        }
+        appState.shoppingList = appState.shoppingList.filter(i => !i.checked);
+        saveState();
+        renderShoppingList();
+        showToast(`${checkedCount} item terbeli dihapus dari daftar`);
+      });
+
+      // Reset semua daftar belanja
+      document.getElementById('reset-all-shopping-btn').addEventListener('click', () => {
+        openConfirmModal(
+          'Kosongkan Semua Daftar Belanja?',
+          'Seluruh item pada daftar belanja akan dihapus agar kamu bisa mulai daftar baru.',
+          () => {
+            appState.shoppingList = [];
+            saveState();
+            renderShoppingList();
+            showToast('Daftar belanja dikosongkan');
+          }
+        );
+      });
+
+      // Render awal semua tampilan
+      switchTab('harian');
+      updateTimerUI();
+      renderNightReset();
+      renderDailyRoutines();
+      renderWeeklyZones();
+      renderMonthlyTasks();
+      switchMealWeek('week1');
+      renderShoppingList();
+    });
+  </script>
+</body>
+</html>
